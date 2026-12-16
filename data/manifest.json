@@ -1,1 +1,35 @@
-
+{
+  "name": "IELTS C1 Prep",
+  "version": "1.0.0",
+  "generated": "2026-12-16",
+  "description": "Structured IELTS Band 7-8 preparation with CEFR C1 reference. Static site, data-driven from JSON databases.",
+  "entry_point": "index.html",
+  "databases": [
+    { "id": "grammar", "title": "Grammar", "path": "data/grammar/grammar.json", "count": 50 },
+    { "id": "vocabulary", "title": "Vocabulary", "path": "data/vocabulary/vocabulary.json", "count": 100 },
+    { "id": "collocations", "title": "Collocations", "path": "data/collocations/collocations.json", "count": 50 },
+    { "id": "phrasal-verbs", "title": "Phrasal Verbs", "path": "data/phrasal-verbs/phrasal-verbs.json", "count": 30 },
+    { "id": "word-formation", "title": "Word Formation", "path": "data/word-formation/word-formation.json", "count": 20 },
+    { "id": "pronunciation", "title": "Pronunciation", "path": "data/pronunciation/pronunciation.json", "count": 20 },
+    { "id": "strategies", "title": "Strategies", "path": "data/strategies/strategies.json", "count": 20 },
+    { "id": "errors", "title": "Error Database", "path": "data/errors/writing-errors.json", "count": 50 },
+    { "id": "resources", "title": "Resources", "path": "data/resources/resources.json", "count": 10 }
+  ],
+  "curriculum": {
+    "path": "data/curriculum/units.json",
+    "phases": 5,
+    "weeks": 30
+  },
+  "lessons": {
+    "index": "lessons/index.json",
+    "planned": 40,
+    "built": 1
+  },
+  "config": "data/config.json",
+  "schemas": [
+    "schemas/grammar.schema.json",
+    "schemas/vocabulary.schema.json",
+    "schemas/lesson.schema.json",
+    "schemas/error.schema.json"
+  ]
+}
