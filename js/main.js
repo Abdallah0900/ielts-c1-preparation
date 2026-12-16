@@ -457,7 +457,7 @@
 
     grid.innerHTML = '';
     if (!list.length) {
-      showState(grid, searching ? 'مفيش مدخل مطابق لبحثك في القسم ده.' : 'القسم ده لسه فاضي.', false);
+      if (!searching) showState(grid, 'القسم ده لسه فاضي.', false);
     } else {
       for (var i = 0; i < visible; i++) grid.appendChild(list[i].node);
     }
@@ -466,7 +466,7 @@
       var hiddenCount = list.length - visible;
       if (!searching && hiddenCount > 0) {
         moreBtn.hidden = false;
-        moreBtn.textContent = 'اعرض باقي ' + list.length + ' مدخل';
+        moreBtn.textContent = 'اعرض كل المداخل (' + list.length + ')';
       } else {
         moreBtn.hidden = true;
       }
@@ -535,20 +535,48 @@
       paint(key);
     });
 
+    setSearchVisibility();
+
     var status = document.getElementById('searchStatus');
     if (status) {
       if (!searchTerm) status.textContent = '';
       else status.textContent = total ? total + ' نتيجة' : 'لا نتائج';
     }
 
+    var banner = document.getElementById('noResults');
+    if (banner) banner.hidden = !(searchTerm && total === 0);
+  }
+
+  var ERROR_KEYS = ['writing-errors', 'speaking-errors', 'listening-reading-errors'];
+
+  function setSearchVisibility() {
+    var searching = searchTerm !== '';
+    var errorsAny = false;
+
+    Object.keys(DATABASES).forEach(function (key) {
+      var st = sectionState(key);
+      var grid = document.querySelector('[data-grid="' + key + '"]');
+      if (!grid) return;
+      var section = grid.closest ? grid.closest('.section') : null;
+      var subHead = null;
+      var prev = grid.previousElementSibling;
+      if (prev && prev.classList && prev.classList.contains('sub-h')) subHead = prev;
+      var matches = st.filtered ? st.filtered.length : st.cards.length;
+
+      if (ERROR_KEYS.indexOf(key) !== -1) {
+        var show = !searching || matches > 0 || st.failed;
+        if (subHead) subHead.style.display = show ? '' : 'none';
+        grid.style.display = show ? '' : 'none';
+        if (matches > 0) errorsAny = true;
+      } else if (section) {
+        section.style.display = (!searching || matches > 0 || st.failed) ? '' : 'none';
+      }
+    });
+
     var errorsSection = document.getElementById('errors');
     if (errorsSection) {
-      var errKeys = ['writing-errors', 'speaking-errors', 'listening-reading-errors'];
-      var anyErr = errKeys.some(function (k) { return (sectionState(k).filtered || []).length; });
-      var subHeads = errorsSection.querySelectorAll('.sub-h');
-      Array.prototype.forEach.call(subHeads, function (h) {
-        h.style.display = (searchTerm && !anyErr) ? 'none' : '';
-      });
+      var allEmpty = searching && !errorsAny;
+      errorsSection.style.display = allEmpty ? 'none' : '';
     }
   }
 
