@@ -281,8 +281,8 @@
     if (isText(e.ielts_usefulness)) top.appendChild(chip(label(L.usefulness, e.ielts_usefulness), 'muted'));
     c.appendChild(top);
 
-    var title = el('h3', 'card-title');
-    title.appendChild(en('span', 'term', e.word));
+    var title = en('h3', 'card-title');
+    title.appendChild(el('span', 'term', e.word));
     if (isText(e.ipa)) {
       var ipa = en('span', 'ipa', ' ' + e.ipa);
       ipa.style.color = 'var(--muted)';
