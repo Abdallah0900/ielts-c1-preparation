@@ -412,6 +412,92 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* ordering: level first (B1 → B2 → C1), then alphabetical             */
+  /* ------------------------------------------------------------------ */
+  var LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var WF_TYPES = ['prefix', 'suffix', 'nominalisation', 'negation'];
+  var SKILLS = ['listening', 'reading', 'writing', 'speaking'];
+  var CRITERIA = ['Task Response', 'Task Achievement', 'Coherence & Cohesion', 'Lexical Resource',
+    'GRA', 'GRA / Pronunciation', 'Pronunciation', 'Listening', 'Reading'];
+  var PRON_FEATURES = [];
+
+  function levelRank(v) {
+    if (v === undefined || v === null || v === '') return 90;
+    var s = String(v).toUpperCase().replace(/\s+/g, '');
+    if (s.indexOf('ALL') === 0) return 0;
+    var m = s.match(/^(A1|A2|B1|B2|C1|C2)/);
+    return m ? LEVELS.indexOf(m[1]) + 1 : 80;
+  }
+
+  function alpha(v) {
+    return String(v === undefined || v === null ? '' : v)
+      .toLowerCase()
+      .replace(/^[^0-9a-z\u0621-\u064a]+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function rankIn(list, v) {
+    var i = list.indexOf(v);
+    return i === -1 ? list.length : i;
+  }
+
+  function compareKeys(a, b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      return a[i] < b[i] ? -1 : 1;
+    }
+    return 0;
+  }
+
+  function errorKey(e) {
+    return [rankIn(CRITERIA, e.criterion), alpha(e.incorrect)];
+  }
+
+  var SORT_KEY = {
+    'grammar': function (e) { return [levelRank(e.cefr), alpha(e.structure || e.topic)]; },
+    'vocabulary': function (e) { return [levelRank(e.cefr), alpha(e.word)]; },
+    'collocations': function (e) { return [alpha(e.collocation)]; },
+    'phrasal-verbs': function (e) { return [alpha(e.phrasal_verb)]; },
+    'word-formation': function (e) { return [rankIn(WF_TYPES, e.type), alpha(e.affix)]; },
+    'pronunciation': function (e) {
+      var i = PRON_FEATURES.indexOf(e.feature);
+      return [i === -1 ? 99 : i, alpha(e.description)];
+    },
+    'strategies': function (e) { return [rankIn(SKILLS, e.skill), alpha(e.strategy)]; },
+    'writing-errors': errorKey,
+    'speaking-errors': errorKey,
+    'listening-reading-errors': errorKey,
+    'resources': function (e) { return [levelRank(e.level), alpha(e.name)]; }
+  };
+
+  function sortEntries(key, entries) {
+    var keyFn = SORT_KEY[key];
+    if (!keyFn) return entries.slice();
+    if (key === 'pronunciation' && !PRON_FEATURES.length) {
+      entries.forEach(function (e) {
+        if (PRON_FEATURES.indexOf(e.feature) === -1) PRON_FEATURES.push(e.feature);
+      });
+    }
+    return entries
+      .map(function (e, i) { return { e: e, k: keyFn(e), i: i }; })
+      .sort(function (a, b) { return compareKeys(a.k, b.k) || (a.i - b.i); })
+      .map(function (w) { return w.e; });
+  }
+
+  /* data comes from the JSON files, or from a bundled copy inside the app */
+  function fetchData(path) {
+    var bundled = window.__IELTS_DATA__;
+    if (bundled && Object.prototype.hasOwnProperty.call(bundled, path)) {
+      return Promise.resolve(bundled[path]);
+    }
+    return fetch(path, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* database registry                                                   */
   /* ------------------------------------------------------------------ */
   var DATABASES = {
@@ -487,14 +573,11 @@
     var grid = document.querySelector('[data-grid="' + key + '"]');
     if (!grid) return;
 
-    fetch(db.path, { cache: 'no-cache' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
+    fetchData(db.path)
       .then(function (data) {
         var entries = Array.isArray(data) ? data : (data && data.entries);
         if (!Array.isArray(entries) || !entries.length) throw new Error('empty');
+        entries = sortEntries(key, entries);
         st.entries = entries;
         st.cards = [];
         entries.forEach(function (entry, i) {
