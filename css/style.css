@@ -28,7 +28,7 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 136px; }
 
 body {
   margin: 0;
@@ -365,6 +365,7 @@ a { color: inherit; }
 }
 
 @media (max-width: 520px) {
+  html { scroll-padding-top: 168px; }
   .sec-head { flex-direction: column; gap: 10px; }
   .count-pill { align-self: flex-start; }
   .toolbar-inner { flex-wrap: wrap; }
